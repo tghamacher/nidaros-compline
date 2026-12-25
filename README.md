@@ -6,7 +6,7 @@ Compline according to the Breviary of Nidaros (1519), for any evening of the yea
 
 - Picks the season, feast, hymn, antiphons, collect and memorials from the date. Each can be changed by hand.
 - Shows Latin and English, Latin only, or English only, for the whole office or for one section.
-- Shows psalms and canticle as plain text, pointed, or fully notated, with a choice of tone.
+- Notates the first verse of each psalm and points the rest. Psalms and canticle can also be plain text, pointed, or fully notated, with a choice of tone.
 - Plays any chant: tap the notation, set the starting pitch, and press Play.
 - Follows a priest, a deacon, or neither.
 - Has light and dark themes, prints cleanly, and works offline once it has been opened from an https address.

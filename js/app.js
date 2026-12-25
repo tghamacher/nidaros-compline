@@ -6,11 +6,14 @@ import { load, draw, words, stanzas, intonation } from './chant.js';
 import { stop } from './play.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nc.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nc.' + k, JSON.stringify(v)); } catch {} } };
-const SECTIONS = [['opening', 'Opening', 'tf'], ['psalms', 'Psalms', 'tpf'], ['chapter', 'Chapter', 'tf'], ['responsory', 'Responsory', 'tf'], ['hymn', 'Hymn', 'tf'], ['versicle', 'Versicle', 'tf'], ['canticle', 'Nunc dimittis', 'tpf'],
+const SECTIONS = [['opening', 'Opening', 'tf'], ['psalms', 'Psalms', 'tp1f'], ['chapter', 'Chapter', 'tf'], ['responsory', 'Responsory', 'tf'], ['hymn', 'Hymn', 'tf'], ['versicle', 'Versicle', 'tf'], ['canticle', 'Nunc dimittis', 'tp1f'],
   ['preces', 'Preces and confession', 'tf'], ['lenten', 'Lenten psalms', 't'], ['proper', 'Proper versicles', 't'], ['collect', 'Collect and ending', 'tf'], ['memorial', 'Memorial of Our Lady', 'tf'], ['olaf', 'Memorial of St Olaf', 'tf']];
-const S = { text: store.get('text', 'both'), textBy: store.get('textBy', {}), notation: store.get('notation', 'full'), notBy: store.get('notBy', {}), verses: store.get('verses', 'individual'), officiant: store.get('officiant', 'none'), psalmTone: 'auto', nuncTone: 'auto', choice: {} };
+const S = { text: store.get('text', 'both'), textBy: store.get('textBy', {}), notation: store.get('notation', 'first'), notBy: store.get('notBy', {}), verses: store.get('verses', 'individual'), officiant: store.get('officiant', 'none'), psalmTone: 'auto', nuncTone: 'auto', choice: {} };
 const textOf = s => S.textBy[s] || S.text;
-const notOf = s => { const can = SECTIONS.find(x => x[0] === s)[2], n = S.notBy[s] || S.notation; return n === 'full' && can.includes('f') ? 'full' : n !== 'text' && can.includes('p') ? 'pointed' : 'text'; };
+// how a section is shown: 'first' notates the first verse of a psalm and points the rest
+const showing = s => { const can = SECTIONS.find(x => x[0] === s)[2], n = S.notBy[s] || (S.notation === 'first' && s !== 'psalms' ? 'full' : S.notation);
+  return n === 'first' && can.includes('1') ? 'first' : (n === 'full' || n === 'first') && can.includes('f') ? 'full' : n !== 'text' && can.includes('p') ? 'pointed' : 'text'; };
+const notOf = s => showing(s) === 'first' ? 'full' : showing(s);
 let date, auto, cur;
 
 // ---------- building blocks ----------
@@ -43,8 +46,9 @@ function psalmVerses(ps, tone, { gloria = true, intro = true, everyIntro = false
   let out = '<div class="verses">';
   vs.slice(first).forEach(([la, en], k) => { const i = k + first, num = i < n0 ? i + 1 : '';
     if (mode !== 'en') {
-      if (notation === 'full') out += `<div class="chant verse" data-verse data-gabc="${esc(verseGabc(la, tone, num, everyIntro || (intro && i === 0))).replace(/"/g, '&quot;')}"></div>`;
-      else out += `<p class="la" lang="la"><span class="num">${num}</span>${notation === 'pointed' ? pointedHtml(la, tone) : signs(plain(la))}</p>`;
+      const as = notation === 'first' ? (k === 0 ? 'full' : 'pointed') : notation;
+      if (as === 'full') out += `<div class="chant verse" data-verse data-gabc="${esc(verseGabc(la, tone, num, everyIntro || (intro && i === 0))).replace(/"/g, '&quot;')}"></div>`;
+      else out += `<p class="la" lang="la"><span class="num">${num}</span>${as === 'pointed' ? pointedHtml(la, tone) : signs(plain(la))}</p>`;
     }
     if (mode !== 'la' && !group) out += `<p class="en"><span class="num">${mode === 'en' ? num : ''}</span>${signs(en)}</p>`;
   });
@@ -85,7 +89,7 @@ function build() {
   for (const p of list) {
     out.push(`<h3>${PSNAME[p]}</h3>`);
     if (lent) out.push(pair('Ant. ' + O.LENT_ANT[p].la, O.LENT_ANT[p].en, O.LENT_ANT[p].own, 'antiphon'));
-    out.push(psalmVerses(p, tone, { gloria: s !== 'triduum', notation: n('psalms'), intro: p === '4' || lent }));
+    out.push(psalmVerses(p, tone, { gloria: s !== 'triduum', notation: showing('psalms'), intro: p === '4' || lent }));
     if (lent) out.push(pair('Ant. ' + O.LENT_ANT[p].la, '', false, 'antiphon'));
   }
   if (ant && !['vigil', 'easterweek'].includes(s)) out.push(rub('The antiphon is sung in full:'), chant(ant));
@@ -117,9 +121,9 @@ function build() {
   out.push(h('canticle', 'Nunc dimittis'));
   if (['vigil', 'easterweek'].includes(s)) {
     const t = S.nuncTone === 'auto' ? '8G' : S.nuncTone;
-    out.push(rub(`${lat('Nunc dimittis')} follows at once, and then the antiphon ${lat('Alleluia')}.`), psalmVerses('nunc', t, { notation: n('canticle'), everyIntro: true }), chant(O.PSALM_ANT.alleluia));
+    out.push(rub(`${lat('Nunc dimittis')} follows at once, and then the antiphon ${lat('Alleluia')}.`), psalmVerses('nunc', t, { notation: showing('canticle'), everyIntro: true }), chant(O.PSALM_ANT.alleluia));
     if (s === 'easterweek') out.push(rub(`Then the gradual ${lat('Hæc dies')}:`), chant(O.HAEC_DIES));
-  } else if (s === 'triduum') out.push(psalmVerses('nunc', S.nuncTone === 'auto' ? '8G' : S.nuncTone, { gloria: false, notation: n('canticle'), everyIntro: true }));
+  } else if (s === 'triduum') out.push(psalmVerses('nunc', S.nuncTone === 'auto' ? '8G' : S.nuncTone, { gloria: false, notation: showing('canticle'), everyIntro: true }));
   else {
     const dk = f === 'assumption' ? 'assumption' : key === 'passion' ? 'evigila' : O.NUNC_ANT[key] ? key : 'psalter', id = S.choice.nunc || dk, a = O.NUNC_ANT[id], t = S.nuncTone === 'auto' ? a.tone : S.nuncTone;
     out.push(select('nunc', Object.entries(O.NUNC_ANT).map(([k, x]) => [k, x.title]), id));
@@ -130,7 +134,7 @@ function build() {
     }
     if (['evigila', 'vigilateomnes', 'vigilateetorate'].includes(id)) out.push(rub('No intonation is marked for this antiphon yet, so only the full antiphon is shown, after the canticle.'));
     if (!t && n('canticle') !== 'text') out.push(rub('No tone has been set for this antiphon. Choose one under Settings to point or notate the canticle.'));
-    out.push(psalmVerses('nunc', t, { notation: n('canticle'), everyIntro: true }));
+    out.push(psalmVerses('nunc', t, { notation: showing('canticle'), everyIntro: true }));
     if (a.src) out.push(chant(a)); else out.push(pair('Ant. ' + a.la, a.en, a.own, 'antiphon'));
     if (a.from) out.push(source());
     if (a.verses && !(a.versesInSrc && n('canticle') === 'full' && textOf('canticle') === 'la')) out.push(rub(id === 'lent1' ? 'The verses of the antiphon. The breviary directs them on feasts of nine lessons in these two weeks.' : 'The verses of the antiphon:'), ...a.verses.map(x => pair('℣. ' + x[0], '℣. ' + x[1], true)));
@@ -258,13 +262,13 @@ $('kind').onchange = e => { cur.festal = e.target.value === 'festal'; cur.lenten
 $('officiant').value = S.officiant; $('officiant').onchange = e => { S.officiant = e.target.value; store.set('officiant', S.officiant); render(); };
 $('office').addEventListener('change', e => { const c = e.target.dataset.choice; if (!c) return; S.choice[c] = e.target.value; const y = e.target.getBoundingClientRect().top; render().then(() => { const el = document.querySelector(`[data-choice=${c}]`); el && scrollBy(0, el.getBoundingClientRect().top - y); el?.focus({ preventScroll: true }); }); });
 
-const NOT = { t: ['text', 'Plain text'], p: ['pointed', 'Pointed'], f: ['full', 'Fully notated'] };
+const NOT = { t: ['text', 'Plain text'], p: ['pointed', 'Pointed'], 1: ['first', 'First verse notated'], f: ['full', 'Fully notated'] };
 $('nav').innerHTML = SECTIONS.map(([id, t, m]) => `<li data-sec="${id}"><a href="#s-${id}">${t}</a><span>${m.length > 1 ? `<select data-not="${id}" aria-label="${t}: notation">${[...m].map(k => `<option value="${NOT[k][0]}">${NOT[k][1]}</option>`).join('')}</select>` : ''}<select data-text="${id}" aria-label="${t}: language"><option value="la">Latin</option><option value="both">Both</option><option value="en">English</option></select></span></li>`).join('');
 $('nav').addEventListener('click', e => { if (e.target.tagName !== 'A') return; e.preventDefault(); if (innerWidth < 1100) toggle(false); document.querySelector(e.target.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' }); });
-$('nav').addEventListener('change', e => { const { not, text } = e.target.dataset; if (not) { S.notBy[not] = e.target.value; store.set('notBy', S.notBy); } if (text) { S.textBy[text] = e.target.value; store.set('textBy', S.textBy); } render(); });
+$('nav').addEventListener('change', e => { const { not, text } = e.target.dataset; if (not) { delete S.notBy[not]; if (showing(not) !== e.target.value) S.notBy[not] = e.target.value; store.set('notBy', S.notBy); } if (text) { S.textBy[text] = e.target.value; store.set('textBy', S.textBy); } render(); });
 function syncPanel() {
-  for (const li of $('nav').children) { const id = li.dataset.sec; li.hidden = !$('s-' + id); const a = li.querySelector('[data-not]'); if (a) a.value = notOf(id); li.querySelector('[data-text]').value = textOf(id); }
-  $('textMode').value = Object.values(S.textBy).some(v => v !== S.text) ? 'mixed' : S.text; $('allNotation').value = Object.values(S.notBy).some(v => v !== S.notation) ? 'mixed' : S.notation;
+  for (const li of $('nav').children) { const id = li.dataset.sec; li.hidden = !$('s-' + id); const a = li.querySelector('[data-not]'); if (a) a.value = showing(id); li.querySelector('[data-text]').value = textOf(id); }
+  $('textMode').value = Object.values(S.textBy).some(v => v !== S.text) ? 'mixed' : S.text; $('allNotation').value = Object.keys(S.notBy).length ? 'mixed' : S.notation;
 }
 $('textMode').onchange = e => { S.text = e.target.value; S.textBy = {}; store.set('text', S.text); store.set('textBy', {}); render(); };
 $('allNotation').onchange = e => { S.notation = e.target.value; S.notBy = {}; store.set('notation', S.notation); store.set('notBy', {}); render(); };
