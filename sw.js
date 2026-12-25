@@ -1,5 +1,5 @@
 // Keeps the app usable offline. Files come from the network when it answers, so an edited chant shows at once.
-const CACHE = 'nidaros-compline-1';
+const CACHE = 'nidaros-compline-2';
 const FILES = [
  "./",
  "index.html",

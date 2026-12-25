@@ -74,6 +74,6 @@ export function draw(el, body, { annotation, initial, width } = {}) {
   const svg = score.createSvgNode(ctxt), h = +svg.getAttribute('height'), sw = Math.max(w, +svg.getAttribute('width') || 0);
   if (!svg.getAttribute('viewBox')) svg.setAttribute('viewBox', `0 0 ${sw} ${h}`);
   svg.setAttribute('width', '100%'); svg.removeAttribute('height'); svg.style.height = 'auto'; svg.setAttribute('lang', 'la'); svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', words(body).join(' '));
+  svg.setAttribute('aria-label', words(body.replace(/[*_^]/g, '')).join(' '));   // without the bold and italic marks
   el.replaceChildren(svg); scoreOf.set(svg, score); return score;
 }
