@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nidarosian Compline</title>
+<meta name="description" content="Compline according to the Breviary of Nidaros, with chant, for any evening of the year.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script>try{var t=localStorage.getItem('theme')||'auto';document.documentElement.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t}catch(e){}</script>
+</head>
+<body>
+<button id="gear" class="noprint" aria-expanded="false" aria-controls="panel">Settings</button>
+<aside id="panel" class="noprint" aria-label="Settings and sections" hidden>
+  <h2>Settings</h2>
+  <label>English verses <select id="verses"><option value="individual">Under each verse</option><option value="grouped">After the psalm</option></select></label>
+  <label>Notation <select id="allNotation"><option value="text">Plain text</option><option value="pointed">Pointed</option><option value="full">Fully notated</option><option value="mixed" disabled hidden>Mixed</option></select></label>
+  <label>Psalm tone <select id="psalmTone"></select></label>
+  <label>Canticle tone <select id="nuncTone"></select></label>
+  <label>Theme <select id="theme"><option value="auto">Follow the device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <h2>Sections</h2>
+  <p class="hint">Go to a section, or choose how it is shown.</p>
+  <ol id="nav"></ol>
+</aside>
+<main>
+  <header>
+    <h1>Nidarosian Compline</h1>
+    <p class="sub">According to the Breviary of Nidaros</p>
+    <div class="controls noprint">
+      <span class="date"><button id="prev" aria-label="Previous day">‹</button><input type="date" id="date" aria-label="Date"><button id="next" aria-label="Next day">›</button><button id="today">Tonight</button></span>
+      <label class="wide">Language <select id="textMode"><option value="both">Latin and English</option><option value="la">Latin only</option><option value="en">English only</option><option value="mixed" disabled hidden>Mixed</option></select></label>
+      <label>Season <select id="season"></select></label>
+      <label>Feast <select id="feast"></select></label>
+      <label>Day <select id="kind"><option value="festal">Sunday or feast</option><option value="feria">Feria</option></select></label>
+      <label>Officiant <select id="officiant"><option value="none">No priest or deacon</option><option value="deacon">Deacon</option><option value="priest">Priest</option></select></label>
+    </div>
+    <p id="summary" role="status"></p>
+  </header>
+  <div id="office"></div>
+  <footer>
+    <p>Texts from the <cite>Breviarium Nidrosiense</cite> (1519) and the draft book <cite>Nidarosian Compline</cite>, edited by Theodore Hamacher. No Norwegian chant books survive complete, so the melodies are taken from related sources, cited where they are known.</p>
+    <p>In English, the psalms follow Coverdale’s psalter as printed in the Book of Common Prayer, and other Scripture follows the King James Version, adjusted only where the Latin of the office differs. Texts marked † are not Scripture and were translated for this app. Notation drawn by exsurge; the design follows <a href="https://bbloomf.github.io/compline/">Benjamin Bloomfield’s Compline</a>.</p>
+  </footer>
+</main>
+<script src="vendor/exsurge.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
